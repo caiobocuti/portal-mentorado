@@ -108,6 +108,49 @@ textarea.ck-f{min-height:56px;resize:vertical;line-height:1.5}
 .save-bar button:hover{filter:brightness(1.08)} .save-bar button:disabled{opacity:.5;cursor:default}
 .save-msg{font-size:13px}.save-msg.ok{color:var(--green)}.save-msg.err{color:var(--accent)}
 @media(max-width:860px){ .course-wrap{grid-template-columns:1fr} }
+/* ===== Nav + Meu Plano ===== */
+.tb-nav{display:flex;gap:4px;margin-left:6px}
+.tb-nav button{background:transparent;border:none;color:var(--text-muted);font-family:inherit;font-size:13.5px;font-weight:600;padding:7px 12px;border-radius:8px;cursor:pointer}
+.tb-nav button:hover{color:var(--text)}
+.tb-nav button.active{background:var(--accent-soft);color:var(--accent)}
+.plan-lbl{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:9px}
+.plan-ruler{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:13px}
+.st-seg{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 6px;text-align:center;font-size:12.5px;color:var(--text-faint)}
+.st-seg.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.plan-diag{font-size:14.5px;line-height:1.7;color:var(--text-muted);margin-bottom:24px}
+.plan-obj{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.plan-obj-txt{font-family:var(--serif);font-size:18px;line-height:1.45;color:var(--text)}
+.plan-pilares{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.pil-card{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:13px;text-align:center}
+.pil-ic{font-size:20px;margin-bottom:5px}
+.pil-nome{font-size:13px;font-weight:700;line-height:1.3;margin-bottom:6px}
+.pil-prog{font-size:12px;color:var(--text-faint);font-family:var(--mono)}
+.plan-steps-head{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;margin-bottom:12px;gap:12px;flex-wrap:wrap}
+.plan-prog{font-size:12px;color:var(--text-muted);min-width:170px}
+.pp-bar{height:7px;border-radius:99px;background:var(--surface-alt);overflow:hidden;margin-top:5px}
+.pp-bar>span{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.plan-steps{display:flex;flex-direction:column;gap:11px}
+.plan-step{display:flex;gap:13px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px 16px}
+.plan-step.done{opacity:.6}
+.ps-check{flex-shrink:0;width:25px;height:25px;border-radius:50%;border:2px solid var(--border-strong);background:transparent;color:transparent;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;font-weight:800;margin-top:1px;font-family:inherit}
+.plan-step.done .ps-check{background:var(--green);border-color:var(--green);color:#0E0D0B}
+.ps-body{flex:1;min-width:0}
+.ps-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.ps-num{font-family:var(--mono);font-size:11px;color:var(--text-faint)}
+.ps-prio{font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:.03em}
+.prio-max{background:var(--accent-soft);color:var(--accent)}
+.prio-alta{background:var(--amber-soft);color:var(--amber)}
+.prio-media{background:var(--surface-alt);color:var(--text-muted)}
+.ps-prazo{font-size:11px;color:var(--text-faint);font-family:var(--mono)}
+.ps-pil{font-size:11px;color:var(--text-faint)}
+.ps-titulo{font-size:15.5px;font-weight:700;line-height:1.35;margin-bottom:4px}
+.plan-step.done .ps-titulo{text-decoration:line-through}
+.ps-porque{font-size:13.5px;color:var(--text-muted);line-height:1.6;margin-bottom:8px}
+.plan-aula{font-size:13px;color:var(--accent);text-decoration:none;display:inline-block}
+.plan-aula:hover{text-decoration:underline}
+.plan-empty{text-align:center;padding:56px 20px;color:var(--text-faint)}
+.plan-empty .pe-ic{font-size:36px;margin-bottom:12px}
+@media(max-width:600px){ .tb-nav button{padding:7px 9px;font-size:12.5px} .plan-ruler{grid-template-columns:repeat(2,1fr)} }
 </style>
 </head>
 <body>
@@ -154,7 +197,13 @@ textarea.ck-f{min-height:56px;resize:vertical;line-height:1.5}
 <!-- ========== APP (só o curso) ========== -->
 <div id="appScreen" class="hidden">
   <header class="topbar">
-    <div class="tb-brand">🎬 Aulas <span class="m">·</span> Publi Advisor</div>
+    <div style="display:flex;align-items:center;gap:8px;min-width:0">
+      <div class="tb-brand">Publi Advisor</div>
+      <nav class="tb-nav" id="tbNav">
+        <button data-tab="curso" class="active" onclick="showCurso()">Aulas</button>
+        <button data-tab="plano" onclick="showPlano()">Meu Plano</button>
+      </nav>
+    </div>
     <div class="tb-right">
       <span id="tbUser" class="tb-user"></span>
       <button id="editToggle" class="tb-btn hidden">✏️ Editar aulas</button>
@@ -252,11 +301,17 @@ async function loadCourse(force){
 function courseAllLessons(){ const out=[]; (COURSE.modulos||[]).forEach((m,mi)=>(m.aulas||[]).forEach((a,li)=>out.push({m,a,mi,li}))); return out; }
 
 // ---- tela do aluno ----
-async function showCurso(){
+async function showCurso(preselectId){
+  setActiveTab("curso");
   document.getElementById("main").innerHTML='<div class="page-head"><h1>Aulas gravadas</h1><div class="psub">As gravações das aulas da mentoria — assista no seu ritmo</div></div><div id="courseRoot"><div class="loading">Carregando aulas…</div></div>';
   await loadCourse();
   const all=courseAllLessons();
-  if(all.length){ const done=courseGetDone(); const pick=all.find(x=>!done.has(x.a.id))||all[0]; _courseSel={mi:pick.mi,li:pick.li}; } else _courseSel=null;
+  if(all.length){
+    let pick=null;
+    if(preselectId && typeof preselectId==="string") pick=all.find(x=>x.a.id===preselectId);
+    if(!pick){ const done=courseGetDone(); pick=all.find(x=>!done.has(x.a.id))||all[0]; }
+    _courseSel={mi:pick.mi,li:pick.li};
+  } else _courseSel=null;
   renderCourse();
 }
 function renderCourse(){
@@ -304,6 +359,7 @@ function courseRefreshDoneUI(){
 
 // ---- editor do mentor ----
 async function showEditor(){
+  setActiveTab("curso");
   document.getElementById("main").innerHTML='<div class="page-head"><h1>Editar aulas gravadas</h1><div class="psub">Monte os módulos e as aulas em vídeo — vale para todos os mentorados</div></div><div id="courseEditRoot"><div class="loading">Carregando…</div></div>';
   await loadCourse(); _courseEdit=JSON.parse(JSON.stringify(COURSE||{modulos:[]})); if(!_courseEdit.modulos)_courseEdit.modulos=[]; paintCourseEditor();
 }
@@ -376,6 +432,70 @@ document.getElementById("main").addEventListener("input", e=>{ const t=e.target;
   else if(a==="lf"){ const m=_courseEdit.modulos[+t.dataset.mi], l=m&&m.aulas&&m.aulas[+t.dataset.li]; if(l) l[t.dataset.f]=t.value; } });
 
 // ===== fluxo de tela =====
+// ===== MEU PLANO (plano/metas por aluno — tabela student_plan) =====
+let PLAN=null, PLAN_LOADED=false;
+const PLAN_STAGES=[["inicio","Início"],["estruturacao","Estruturação"],["crescimento","Crescimento"],["escala","Escala"]];
+const PLAN_PRIO={maxima:["Prioridade máxima","prio-max"],alta:["Alta","prio-alta"],media:["Média","prio-media"]};
+function setActiveTab(name){ document.querySelectorAll("#tbNav button").forEach(b=> b.classList.toggle("active", b.dataset.tab===name)); }
+function planDoneKey(){ return "pa-plano-done:"+(USER_EMAIL||"anon"); }
+function planGetDone(){ try{ return new Set(JSON.parse(localStorage.getItem(planDoneKey())||"[]")); }catch(e){ return new Set(); } }
+function planSetDone(s){ try{ localStorage.setItem(planDoneKey(), JSON.stringify([...s])); }catch(e){} }
+async function loadPlan(force){
+  if(PLAN_LOADED && !force) return PLAN;
+  try{
+    let token=_authToken; if(!token){ const s=await validToken(); token=s&&s.access_token; }
+    const r=await fetch(SUPABASE_URL+"/rest/v1/student_plan?email=eq."+encodeURIComponent((USER_EMAIL||"").toLowerCase())+"&select=data",{ headers:{ apikey:SUPABASE_ANON_KEY, "Authorization":"Bearer "+token } });
+    if(r.ok){ const j=await r.json(); PLAN=(j&&j[0]&&j[0].data)||null; } else PLAN=null;
+  }catch(e){ PLAN=null; }
+  PLAN_LOADED=true; return PLAN;
+}
+async function showPlano(){
+  setActiveTab("plano");
+  document.getElementById("main").innerHTML='<div class="page-head"><h1>Meu Plano</h1><div class="psub">Onde você está, aonde vai chegar e os próximos passos</div></div><div id="planRoot"><div class="loading">Carregando seu plano…</div></div>';
+  await loadPlan();
+  renderPlano();
+}
+function renderPlano(){
+  const root=document.getElementById("planRoot"); if(!root) return;
+  if(!PLAN || !Array.isArray(PLAN.passos) || !PLAN.passos.length){
+    root.innerHTML='<div class="plan-empty"><div class="pe-ic">🗺️</div><div>Seu plano personalizado ainda está sendo preparado pelo mentor.<br>Em breve seus próximos passos aparecem aqui.</div></div>';
+    return;
+  }
+  const done=planGetDone(), passos=PLAN.passos, pilares=PLAN.pilares||[];
+  const total=passos.length, doneCount=passos.filter(p=>done.has(p.id)).length, pct=Math.round(doneCount/total*100);
+  const ruler=PLAN_STAGES.map(([k,label])=>'<div class="st-seg'+(k===PLAN.estagio?" active":"")+'">'+label+'</div>').join("");
+  const pilCards=pilares.map((pil,pi)=>{
+    const ps=passos.filter(p=>p.pilar===pi); const d=ps.filter(p=>done.has(p.id)).length;
+    return '<div class="pil-card"><div class="pil-ic">'+esc(pil.icon||"◆")+'</div><div class="pil-nome">'+esc(pil.nome||"")+'</div><div class="pil-prog">'+d+'/'+ps.length+'</div></div>';
+  }).join("");
+  const steps=passos.map((p,i)=>{
+    const isDone=done.has(p.id), prio=PLAN_PRIO[p.prioridade]||["",""];
+    const pilNome=(pilares[p.pilar]&&pilares[p.pilar].nome)||"";
+    const aulaLink=p.aula?'<a href="#" class="plan-aula" data-aula="'+esc(p.aula)+'">▶ Assistir a aula relacionada</a>':"";
+    return '<div class="plan-step'+(isDone?" done":"")+'">'
+      +'<button class="ps-check" data-plan-toggle="'+esc(p.id)+'" aria-label="Marcar como feito">'+(isDone?"✓":"")+'</button>'
+      +'<div class="ps-body"><div class="ps-meta"><span class="ps-num">'+(i+1)+'</span>'
+      +(prio[0]?'<span class="ps-prio '+prio[1]+'">'+prio[0]+'</span>':"")
+      +(p.prazo?'<span class="ps-prazo">'+esc(p.prazo)+'</span>':"")
+      +(pilNome?'<span class="ps-pil">· '+esc(pilNome)+'</span>':"")+'</div>'
+      +'<div class="ps-titulo">'+esc(p.titulo||"")+'</div>'
+      +(p.porque?'<div class="ps-porque">'+esc(p.porque)+'</div>':"")+aulaLink+'</div></div>';
+  }).join("");
+  root.innerHTML=
+    '<div class="plan-lbl">Onde você está hoje</div><div class="plan-ruler">'+ruler+'</div>'
+    +(PLAN.diagnostico?'<div class="plan-diag">'+esc(PLAN.diagnostico)+'</div>':"")
+    +(PLAN.objetivo?'<div class="plan-lbl">Seu objetivo</div><div class="plan-obj"><div class="plan-obj-txt">'+esc(PLAN.objetivo)+'</div></div>':"")
+    +(pilCards?'<div class="plan-lbl" style="margin-top:24px">Suas frentes de trabalho</div><div class="plan-pilares">'+pilCards+'</div>':"")
+    +'<div class="plan-steps-head"><div class="plan-lbl" style="margin:0">Seus próximos passos</div><div class="plan-prog"><span>'+doneCount+' de '+total+' concluídos · '+pct+'%</span><div class="pp-bar"><span style="width:'+pct+'%"></span></div></div></div>'
+    +'<div class="plan-steps">'+steps+'</div>';
+}
+document.getElementById("main").addEventListener("click", e=>{
+  const t=e.target.closest("[data-plan-toggle]");
+  if(t){ const id=t.dataset.planToggle, set=planGetDone(); if(set.has(id))set.delete(id); else set.add(id); planSetDone(set); renderPlano(); return; }
+  const a=e.target.closest("[data-aula]");
+  if(a){ e.preventDefault(); showCurso(a.dataset.aula); window.scrollTo({top:0,behavior:"smooth"}); return; }
+});
+
 function showApp(){
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("appScreen").classList.remove("hidden");
@@ -384,7 +504,7 @@ function showApp(){
   showCurso();
 }
 function showLogin(){ document.getElementById("appScreen").classList.add("hidden"); document.getElementById("loginScreen").classList.remove("hidden"); }
-function doLogout(){ clearSession(); USER_EMAIL=null;_authToken=null;IS_MENTOR=false;COURSE=null; showLogin(); prefillEmailFromQuery(); }
+function doLogout(){ clearSession(); USER_EMAIL=null;_authToken=null;IS_MENTOR=false;COURSE=null; PLAN=null;PLAN_LOADED=false; showLogin(); prefillEmailFromQuery(); }
 
 document.getElementById("loginBtn").addEventListener("click", async ()=>{
   const btn=document.getElementById("loginBtn"), err=document.getElementById("loginErr");
