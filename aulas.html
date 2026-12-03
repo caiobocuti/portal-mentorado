@@ -309,7 +309,7 @@ async function showCurso(preselectId){
   if(all.length){
     let pick=null;
     if(preselectId && typeof preselectId==="string") pick=all.find(x=>x.a.id===preselectId);
-    if(!pick){ const done=courseGetDone(); pick=all.find(x=>!done.has(x.a.id))||all[0]; }
+    if(!pick){ const done=courseGetDone(); const ord=[...all].reverse(); pick=ord.find(x=>!done.has(x.a.id))||ord[0]; }
     _courseSel={mi:pick.mi,li:pick.li};
   } else _courseSel=null;
   renderCourse();
@@ -340,7 +340,7 @@ function renderCourse(){
     const items=(m.aulas||[]).map((a,li)=>{
       const active=_courseSel&&_courseSel.mi===mi&&_courseSel.li===li;
       return '<div class="cl-item'+(active?' active':'')+(done.has(a.id)?' done':'')+'" data-course-play="'+mi+'-'+li+'" data-lesson-id="'+esc(a.id)+'"><div class="cl-tick">✓</div><div class="cl-meta"><div class="clt">'+esc(a.titulo||'Aula')+'</div>'+(a.dur?'<div class="cld">'+esc(a.dur)+'</div>':'')+'</div></div>';
-    }).join('')||'<div style="color:var(--text-faint);font-size:12.5px;padding:2px 2px 4px">Sem aulas neste módulo.</div>';
+    }).reverse().join('')||'<div style="color:var(--text-faint);font-size:12.5px;padding:2px 2px 4px">Sem aulas neste módulo.</div>';
     const mdone=(m.aulas||[]).filter(a=>done.has(a.id)).length;
     return '<div class="cl-mod" data-mi="'+mi+'"><div class="clm-h"><span>'+esc(m.titulo||'Módulo')+'</span><small>'+mdone+'/'+((m.aulas||[]).length)+'</small></div>'+items+'</div>';
   }).join('');
