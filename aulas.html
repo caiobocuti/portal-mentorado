@@ -151,6 +151,27 @@ textarea.ck-f{min-height:56px;resize:vertical;line-height:1.5}
 .plan-empty{text-align:center;padding:56px 20px;color:var(--text-faint)}
 .plan-empty .pe-ic{font-size:36px;margin-bottom:12px}
 @media(max-width:600px){ .tb-nav button{padding:7px 9px;font-size:12.5px} .plan-ruler{grid-template-columns:repeat(2,1fr)} }
+/* ===== Dúvidas e comentários ===== */
+.coment-sec{margin-top:24px;border-top:1px solid var(--border);padding-top:20px}
+.coment-sec h3{font-size:14px;font-weight:800;margin-bottom:13px}
+.coment-form{display:flex;flex-direction:column;gap:9px;margin-bottom:20px}
+.coment-form textarea{background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:11px 13px;color:var(--text);font-family:inherit;font-size:14px;min-height:64px;resize:vertical;line-height:1.5}
+.coment-form textarea:focus{outline:none;border-color:var(--accent)}
+.coment-form .cf-row{display:flex;justify-content:flex-end;align-items:center;gap:12px}
+.coment-msg{font-size:12.5px;color:var(--text-muted)} .coment-msg.err{color:var(--accent)}
+.coment-send{background:var(--ink);color:#fff;border:none;border-radius:9px;padding:9px 20px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.coment-send:hover{filter:brightness(1.08)} .coment-send:disabled{opacity:.5;cursor:default}
+.coment-list{display:flex;flex-direction:column;gap:11px}
+.coment{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:12px 14px}
+.coment.mentor{border-color:var(--accent);background:var(--accent-soft)}
+.coment .ch{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.coment .ca{font-size:13px;font-weight:700}
+.coment .cm-badge{font-size:10px;font-weight:700;background:var(--accent);color:#fff;padding:2px 7px;border-radius:5px;text-transform:uppercase;letter-spacing:.03em}
+.coment .cd{font-size:11px;color:var(--text-faint);font-family:var(--mono)}
+.coment .cx{margin-left:auto;background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:12px;font-family:inherit}
+.coment .cx:hover{color:var(--accent)}
+.coment .ct{font-size:14px;line-height:1.55;color:var(--text);white-space:pre-wrap;word-break:break-word}
+.coment-empty{font-size:13px;color:var(--text-faint)}
 </style>
 </head>
 <body>
@@ -344,9 +365,13 @@ function renderCourse(){
     const mdone=(m.aulas||[]).filter(a=>done.has(a.id)).length;
     return '<div class="cl-mod" data-mi="'+mi+'"><div class="clm-h"><span>'+esc(m.titulo||'Módulo')+'</span><small>'+mdone+'/'+((m.aulas||[]).length)+'</small></div>'+items+'</div>';
   }).join('');
+  const comentSec = sel ? ('<div class="coment-sec"><h3>Dúvidas e comentários</h3>'
+    +'<div class="coment-form"><textarea id="comentTexto" placeholder="Tem uma dúvida sobre esta aula? Escreva aqui…"></textarea><div class="cf-row"><span id="comentMsg" class="coment-msg"></span><button class="coment-send" id="comentSend">Enviar</button></div></div>'
+    +'<div class="coment-list" id="comentList"><div class="coment-empty">Carregando…</div></div></div>') : '';
   root.innerHTML=
     '<div class="course-progress"><div class="cp-top"><span>Seu progresso</span><span class="cp-count"><b>'+doneCount+'</b> de '+all.length+' aulas · '+pct+'%</span></div><div class="cp-bar"><span style="width:'+pct+'%"></span></div></div>'
-    +'<div class="course-wrap"><div class="course-main">'+player+now+'</div><div class="course-list">'+list+'</div></div>';
+    +'<div class="course-wrap"><div class="course-main">'+player+now+comentSec+'</div><div class="course-list">'+list+'</div></div>';
+  if(sel) loadComentarios(sel.id);
 }
 function courseRefreshDoneUI(){
   const done=courseGetDone(), all=courseAllLessons();
@@ -356,6 +381,58 @@ function courseRefreshDoneUI(){
   const b=document.querySelector("#courseRoot .cp-bar>span"); if(b) b.style.width=pct+"%";
   const c=document.querySelector("#courseRoot .cp-count"); if(c) c.innerHTML='<b>'+dc+'</b> de '+all.length+' aulas · '+pct+'%';
 }
+
+// ---- comentários / dúvidas (fórum compartilhado por aula) ----
+function comentNome(email){ if(!email) return "Aluno"; if(email.toLowerCase()===MENTOR_EMAIL) return "Mentor"; return email.split("@")[0]; }
+function comentData(iso){ try{ const d=new Date(iso); return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+async function loadComentarios(aulaId){
+  const box=document.getElementById("comentList"); if(!box) return;
+  try{
+    let token=_authToken; if(!token){ const s=await validToken(); token=s&&s.access_token; }
+    const r=await fetch(SUPABASE_URL+"/rest/v1/aula_comentario?aula_id=eq."+encodeURIComponent(aulaId)+"&select=*&order=created_at.asc",{ headers:{ apikey:SUPABASE_ANON_KEY, "Authorization":"Bearer "+token } });
+    renderComentList(r.ok ? await r.json() : []);
+  }catch(e){ if(box) box.innerHTML='<div class="coment-empty">Não foi possível carregar os comentários.</div>'; }
+}
+function renderComentList(list){
+  const box=document.getElementById("comentList"); if(!box) return;
+  if(!list.length){ box.innerHTML='<div class="coment-empty">Nenhuma dúvida ainda nesta aula. Seja o primeiro a comentar!</div>'; return; }
+  box.innerHTML=list.map(c=>{
+    const isMentor=(c.email||"").toLowerCase()===MENTOR_EMAIL;
+    const canDel=IS_MENTOR || (c.email||"").toLowerCase()===(USER_EMAIL||"").toLowerCase();
+    return '<div class="coment'+(isMentor?' mentor':'')+'"><div class="ch"><span class="ca">'+esc(c.nome||comentNome(c.email))+'</span>'+(isMentor?'<span class="cm-badge">Mentor</span>':'')+'<span class="cd">'+comentData(c.created_at)+'</span>'+(canDel?'<button class="cx" data-coment-del="'+esc(c.id)+'" title="Apagar">apagar</button>':'')+'</div><div class="ct">'+esc(c.texto||"")+'</div></div>';
+  }).join('');
+}
+function currentAulaId(){ try{ return COURSE.modulos[_courseSel.mi].aulas[_courseSel.li].id; }catch(e){ return null; } }
+async function enviarComentario(){
+  const ta=document.getElementById("comentTexto"), btn=document.getElementById("comentSend"), msg=document.getElementById("comentMsg");
+  const aulaId=currentAulaId(); const texto=(ta&&ta.value||"").trim();
+  if(msg){ msg.textContent=""; msg.className="coment-msg"; }
+  if(!texto){ if(msg){ msg.textContent="Escreva sua dúvida antes de enviar."; msg.className="coment-msg err"; } return; }
+  if(!aulaId){ return; }
+  const s=await validToken(); if(!s){ if(msg){ msg.textContent="Sua sessão expirou. Entre de novo."; msg.className="coment-msg err"; } return; }
+  if(btn){ btn.disabled=true; btn.textContent="Enviando..."; }
+  try{
+    const r=await fetch(SUPABASE_URL+"/rest/v1/aula_comentario",{ method:"POST",
+      headers:{ apikey:SUPABASE_ANON_KEY, "Authorization":"Bearer "+s.access_token, "Content-Type":"application/json", "Prefer":"return=minimal" },
+      body: JSON.stringify({ aula_id:aulaId, email:(USER_EMAIL||"").toLowerCase(), nome:comentNome(USER_EMAIL), texto:texto }) });
+    if(!r.ok){ const t=await r.text(); throw new Error("HTTP "+r.status+" "+t.slice(0,120)); }
+    if(ta) ta.value="";
+    await loadComentarios(aulaId);
+  }catch(e){ if(msg){ msg.textContent="Erro ao enviar: "+e.message; msg.className="coment-msg err"; } }
+  finally{ if(btn){ btn.disabled=false; btn.textContent="Enviar"; } }
+}
+async function apagarComentario(id){
+  const s=await validToken(); if(!s) return;
+  try{
+    const r=await fetch(SUPABASE_URL+"/rest/v1/aula_comentario?id=eq."+encodeURIComponent(id),{ method:"DELETE", headers:{ apikey:SUPABASE_ANON_KEY, "Authorization":"Bearer "+s.access_token } });
+    if(r.ok){ const aid=currentAulaId(); if(aid) await loadComentarios(aid); }
+  }catch(e){}
+}
+document.getElementById("main").addEventListener("click", e=>{
+  if(e.target.closest("#comentSend")){ enviarComentario(); return; }
+  const d=e.target.closest("[data-coment-del]");
+  if(d){ if(confirm("Apagar este comentário?")) apagarComentario(d.dataset.comentDel); return; }
+});
 
 // ---- editor do mentor ----
 async function showEditor(){
